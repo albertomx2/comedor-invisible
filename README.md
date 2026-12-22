@@ -1,29 +1,31 @@
 # Comedor Invisible
 
-Prototipo de plataforma para compartir raciones de comida entre personas cercanas, con mapa, registro/inicio de sesión, publicación y reserva.
+> Community food-sharing platform · Full-stack prototype
 
-## Estado y arquitectura
+A prototype for sharing food portions within a local community, with map-based discovery, registration and sign-in, dish publishing and reservations.
 
-La revisión actual **ya no es solo una simulación frontend**: el JavaScript consulta `/api/auth/` y `/api/dishes/` y necesita Django para operar. Incluye Django REST Framework, JWT, PostgreSQL/TimescaleDB y Nginx. Compose también inicia Kafka y Zookeeper, aunque eso no demuestra que exista un flujo completo de eventos.
+## Architecture and status
 
-## Ejecutar el conjunto local
+The frontend JavaScript calls `/api/auth/` and `/api/dishes/` and requires Django to operate. The stack includes Django REST Framework, JWT, PostgreSQL/TimescaleDB and Nginx. Compose also starts Kafka and Zookeeper, but this does not establish a complete event pipeline.
 
-Necesitas Docker y Docker Compose. El puerto 80 del host debe estar libre; también se publican 5432 y 9092. Estos puertos no deben quedar abiertos a Internet.
+## Local setup
+
+Docker and Docker Compose are required. Host port 80 must be available; ports 5432 and 9092 are also published. Do not expose these ports to the Internet.
 
 ```bash
 git clone https://github.com/albertomx2/comedor-invisible.git
 cd comedor-invisible
 ```
 
-Crea `.env` en la raíz con valores de desarrollo privados:
+Create a private development `.env` file:
 
 ```dotenv
-SECRET_KEY=reemplaza_por_un_valor_largo_y_aleatorio
+SECRET_KEY=replace_with_a_long_random_value
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
 POSTGRES_DB=comedor
 POSTGRES_USER=comedor
-POSTGRES_PASSWORD=reemplaza_por_una_clave_unica
+POSTGRES_PASSWORD=replace_with_a_unique_password
 POSTGRES_HOST=timescaledb
 POSTGRES_PORT=5432
 ```
@@ -35,29 +37,31 @@ docker compose ps
 docker compose logs --tail=50 backend
 ```
 
-Abre http://localhost. Compose espera a PostgreSQL, aplica migraciones y recoge estáticos antes de iniciar Gunicorn. Si una imagen antigua de Bitnami no está disponible, habrá que revisar y actualizar esa parte de Compose: esta documentación no garantiza que todas las imágenes sigan publicadas.
+Open http://localhost. Compose waits for PostgreSQL, runs migrations and collects static assets before starting Gunicorn. If an old Bitnami image is unavailable, review and update that portion of Compose. Image availability is not guaranteed.
 
-Para crear una cuenta de administración:
+Create an administrator account:
 
 ```bash
 docker compose exec backend python manage.py createsuperuser
 ```
 
-## Datos y estructura
+## Structure and data
 
-`frontend/` contiene páginas, CSS y JavaScript; `backend/users` y `backend/dishes` implementan usuarios y raciones; `nginx/conf.d` enruta estáticos y API. Las ubicaciones del mapa pueden revelar direcciones personales.
+- `frontend/`: pages, CSS and JavaScript.
+- `backend/users`, `backend/dishes`: user and dish management.
+- `nginx/conf.d`: static and API routing.
 
-La base persiste en el volumen `pgdata`. `docker compose down` para el conjunto; **`down -v` borra volúmenes y datos**. Guardar la base y la configuración en copias privadas.
+Map locations may reveal personal addresses. The database persists in `pgdata`. Use `docker compose down` to stop services; **`down -v` deletes volumes and their data.** Keep private backups of the database and settings.
 
-## Verificar
+## Verification
 
 ```bash
 docker compose exec backend python manage.py check
 docker compose exec backend python manage.py test
 ```
 
-Después prueba registro, login, publicación y reserva en dos sesiones con datos ficticios. Tener archivos de tests no implica cobertura completa ni pruebas exitosas.
+Test registration, sign-in, publishing and reservations in two sessions with synthetic data. Test files alone do not establish full coverage or successful results.
 
-## Límites y seguridad
+## Security and limitations
 
-JWT se guarda en almacenamiento del navegador; CORS está abierto en la configuración actual y el entorno de ejemplo usa DEBUG. Antes de producción: cerrar CORS, revisar autenticación, permisos, validación, HTTPS, abuso y tratamiento de ubicaciones. Leaflet, mapas y fuentes usan recursos externos. No se ha desplegado ni certificado para uso real o seguridad alimentaria.
+JWTs are stored in the browser. The current CORS configuration is permissive and the example environment enables DEBUG. Before production, restrict CORS and review authentication, authorization, validation, HTTPS, abuse prevention and location privacy. Leaflet, maps and fonts use third-party resources. The project has not been deployed or certified for real-world operation or food safety.
